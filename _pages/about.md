@@ -31,8 +31,8 @@ I actively welcome research collaborations in trustworthy graph learning, GNN/LL
           <span class="collection-card__tag">Collaboration Proposal</span>
           <time datetime="2026-10-18">Oct 18, 2026</time>
         </div>
-        <h3 class="collection-card__title" lang="zh-CN"><a href="{{ '/files/sii-collaboration-proposal.html' | relative_url }}">SII · 科学智能的持续学习与发现</a></h3>
-        <div class="collection-card__excerpt" lang="zh-CN"><p>将真实科学问题转化为 AI 持续学习与发现的环境，邀请领域研究者、数据集维护者、科研工程师和 AI 研究者共同建设。</p></div>
+        <h3 class="collection-card__title" lang="en"><a href="{{ '/files/sii-collaboration-proposal.html' | relative_url }}">SII · Continual Learning and Discovery for Scientific Intelligence</a></h3>
+        <div class="collection-card__excerpt" lang="en"><p>Turning real scientific problems into environments for continual AI learning and discovery. We invite domain researchers, dataset maintainers, research engineers, and AI researchers to build with us.</p></div>
         <div class="collection-card__actions">
           <a class="collection-card__link" href="{{ '/files/sii-collaboration-proposal.html' | relative_url }}">Read proposal <span aria-hidden="true">→</span></a>
         </div>

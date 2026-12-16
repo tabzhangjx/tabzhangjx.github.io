@@ -1,0 +1,133 @@
+<section id="idea">
+  <h2>What makes two graphs close?</h2>
+  <p>Imagine a graph with a house hidden inside it. Each node carries a number. The task is to add up only the five numbers in the house. A graph neural network predicts 10. Which edges tell us how it got there?</p>
+  <p>In regression, the size of a difference matters. A graph worth 9 is a closer match for 10 than one worth 15. Change one number in the house and those roles can reverse.</p>
+
+  <div class="demo reg-demo" id="reg-demo" role="group" aria-label="Toy example of how a graph label changes">
+    <div class="reg-panels">
+      <svg viewBox="0 0 280 200" role="img" aria-labelledby="reg-graph-title reg-graph-desc">
+        <title id="reg-graph-title">A five-node house in a larger graph</title>
+        <desc id="reg-graph-desc">Four fixed values sum to eight. The adjustable roof node contributes two, giving a total of ten.</desc>
+        <g class="reg-background">
+          <path d="M19 104 46 52 89 88 19 104 48 161 89 163 M46 52 84 20 140 30 M191 88 232 48 263 102 191 88 M232 48 199 18 140 30 M263 102 235 166 191 163"/>
+          <circle cx="19" cy="104" r="6"/><circle cx="46" cy="52" r="6"/>
+          <circle cx="84" cy="20" r="6"/><circle cx="48" cy="161" r="6"/>
+          <circle cx="232" cy="48" r="6"/><circle cx="199" cy="18" r="6"/>
+          <circle cx="263" cy="102" r="6"/><circle cx="235" cy="166" r="6"/>
+        </g>
+        <g class="reg-house">
+          <path d="M89 88 140 30 191 88H89V163H191V88"/>
+          <circle cx="89" cy="88" r="19"/><circle cx="191" cy="88" r="19"/>
+          <circle cx="89" cy="163" r="19"/><circle cx="191" cy="163" r="19"/>
+          <circle cx="140" cy="30" r="23" class="reg-roof"/>
+        </g>
+        <g text-anchor="middle" class="reg-values">
+          <text x="140" y="36" id="reg-variable">2</text>
+          <text x="89" y="94">1</text><text x="191" y="94">2</text>
+          <text x="89" y="169">2</text><text x="191" y="169">3</text>
+        </g>
+      </svg>
+      <div class="reg-readout">
+        <div class="reg-total">House sum <strong id="reg-sum">8 + 2 = 10</strong></div>
+        <div class="reg-gap"><span>Graph A · 9</span><b id="reg-a-value">1 away</b></div>
+        <div class="reg-track" aria-hidden="true"><span id="reg-a-bar" style="width:14.2857%"></span></div>
+        <div class="reg-gap"><span>Graph B · 15</span><b id="reg-b-value">5 away</b></div>
+        <div class="reg-track" aria-hidden="true"><span id="reg-b-bar" style="width:71.4286%"></span></div>
+        <div id="reg-control" hidden>
+          <label for="reg-input">Change the roof value <span id="reg-output" aria-hidden="true">2</span></label>
+          <input id="reg-input" type="range" min="0" max="8" value="2" step="0.5">
+        </div>
+      </div>
+    </div>
+    <p id="reg-verdict" aria-live="polite" aria-atomic="true">Graph A is closer. Its label differs from 10 by only 1, compared with 5 for graph B.</p>
+  </div>
+  <p class="note">Toy example based on BA-Motif-Volume. The bars show absolute differences in labels. The numbers are illustrative, and the gray nodes outside the house do not contribute to the sum.</p>
+  <style>
+    .reg-demo .reg-panels { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; gap: clamp(1rem, 4vw, 2.5rem); }
+    .reg-demo svg { display: block; width: 100%; max-width: 320px; height: auto; margin: auto; }
+    .reg-demo .reg-background { fill: var(--muted); stroke: var(--muted); stroke-width: 2; opacity: .38; }
+    .reg-demo .reg-house { fill: var(--surface); stroke: var(--accent); stroke-width: 3.5; }
+    .reg-demo path { fill: none; stroke-linejoin: round; }
+    .reg-demo .reg-roof { stroke: #cc791d; fill: #ffebcc; }
+    .reg-demo .reg-values { fill: var(--strong); font: 700 17px system-ui, sans-serif; }
+    .reg-demo #reg-variable { fill: #6f3903; }
+    .reg-demo .reg-readout { font-size: .94rem; font-variant-numeric: tabular-nums; }
+    .reg-demo .reg-total, .reg-demo .reg-gap, .reg-demo label { display: flex; flex-wrap: wrap; gap: .25em .5em; justify-content: space-between; align-items: baseline; }
+    .reg-demo .reg-total strong { font-size: 1.24rem; }
+    .reg-demo .reg-gap { margin: .8rem 0 .25rem; }
+    .reg-demo .reg-track { height: 8px; background: var(--line); border-radius: 4px; }
+    .reg-demo .reg-track span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+    .reg-demo #reg-control { margin-top: 1.25rem; }
+    .reg-demo #reg-output { font-weight: 700; color: var(--strong); }
+    .reg-demo input[type=range] { display: block; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .reg-demo #reg-verdict { margin: 1rem 0 0; border-top: 1px solid var(--line); padding-top: .85rem; color: var(--strong); }
+    @media (max-width: 620px) {
+      .reg-demo .reg-panels { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+      .reg-demo svg { max-width: 252px; }
+    }
+  </style>
+  <script>
+    (function () {
+      const root = document.getElementById('reg-demo');
+      const part = name => root.querySelector('#reg-' + name);
+      const input = part('input');
+      function update() {
+        const roof = Number(input.value);
+        const sum = 8 + roof;
+        const a = Math.abs(sum - 9);
+        const b = Math.abs(sum - 15);
+        part('variable').textContent = roof;
+        part('graph-desc').textContent = 'Four fixed values sum to eight. The roof adds ' + roof + ' for a total of ' + sum + '.';
+        part('output').textContent = roof;
+        part('sum').textContent = '8 + ' + roof + ' = ' + sum;
+        part('a-value').textContent = a + ' away';
+        part('b-value').textContent = b + ' away';
+        part('a-bar').style.width = (100 * a / 7) + '%';
+        part('b-bar').style.width = (100 * b / 7) + '%';
+        const nearer = a < b ? 'A' : 'B';
+        const farther = a < b ? 'B' : 'A';
+        part('verdict').textContent = a === b
+          ? 'Both labels are 3 away from 12. Label distance alone cannot choose a closer example here.'
+          : 'Graph ' + nearer + ' is closer. Its label differs from ' + sum + ' by ' + Math.min(a, b) +
+            ', compared with ' + Math.max(a, b) + ' for graph ' + farther + '.';
+      }
+      input.addEventListener('input', update);
+      update();
+      part('control').hidden = false;
+    }());
+  </script>
+</section>
+
+<section id="method">
+  <h2>How do we test an explanation without losing its context?</h2>
+  <p>Suppose an explainer finds the house and deletes every other edge. The network learned from complete graphs. A surprising prediction on this isolated fragment could reflect the unfamiliar input, even if the explainer picked the right edges.</p>
+  <ol>
+    <li><strong>Find two neighbors.</strong> The example above illustrates closeness in label space. In practice, we sample two graphs and rank them by the dot product of their embeddings with the target’s embedding, taken before the final prediction layers. The higher score defines the positive neighbor.</li>
+    <li><strong>Try two backgrounds.</strong> The explainer scores edges in each graph. We keep the target’s proposed explanation and combine it separately with the edges the explainer downweights in each neighbor. A few random links connect the two pieces.</li>
+    <li><strong>Train the explainer.</strong> An InfoNCE objective contrasts the mixed graphs and their neighbors in embedding space. A squared-error term keeps the positive mix’s prediction close to the original prediction. A size penalty encourages a compact mask. The trained graph network stays fixed.</li>
+  </ol>
+  {% include projects/figure.html caption="Figure 4. Both orange paths carry the same proposed explanation. The background changes between them." %}
+</section>
+
+<section id="results">
+  <h2>Does the explainer recover the right edges?</h2>
+  <p>We applied RegExplainer to PGExplainer while keeping the same three-layer graph convolutional network. On <strong>BA-Motif-Counting</strong>, where the answer is the number of motifs, the mean edge ROC AUC rose from <strong>0.798 to 0.989</strong>.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>Table 1 · Edge ROC AUC, higher is better</caption>
+      <thead><tr><th scope="col">Dataset</th><th scope="col">PGExplainer</th><th scope="col">With RegExplainer</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">BA-Motif-Volume</th><td>0.470 ± 0.057</td><td><strong>0.758 ± 0.177</strong></td></tr>
+        <tr><th scope="row">BA-Motif-Counting</th><td>0.798 ± 0.133</td><td><strong>0.989 ± 0.003</strong></td></tr>
+        <tr><th scope="row">Triangles</th><td>0.511 ± 0.028</td><td><strong>0.739 ± 0.008</strong></td></tr>
+        <tr><th scope="row">Crippen</th><td>0.448 ± 0.005</td><td><strong>0.553 ± 0.013</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>ROC AUC measures how well the explainer ranks reference edges above other edges. We also checked the predictions themselves. On BA-Motif-Counting, the root mean squared difference from the original prediction fell from <strong>7.22</strong> for the isolated explanation to <strong>2.73</strong> for the positive mix (Table 3).</p>
+</section>
+
+<section id="limits">
+  <h2>What changes on real molecules?</h2>
+  <p>The synthetic graphs have known motifs. On Crippen, the reference score for a bond comes from averaging two estimated atom contributions. RegExplainer’s AUC of 0.553 is only slightly above the random ranking baseline of 0.5. A mixed graph can preserve a model’s output while leaving considerable uncertainty about which bonds matter.</p>
+</section>

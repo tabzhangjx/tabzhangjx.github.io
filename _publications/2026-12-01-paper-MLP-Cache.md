@@ -6,6 +6,20 @@ permalink: /publication/2026-12-01-paper-MLP-Cache
 excerpt: "MLP Cache reuses computation for recurring Transformer inputs by caching compact local predictors of frozen MLP layers, without retraining the model."
 date: 2026-12-01
 venue: "arXiv preprint"
+selected_work: true
+# Figure 1 and its narrow layout from https://huzeyann.github.io/mlp-cache.html
+banner:
+  wide: true
+  src: /images/selected-works/mlp-cache-overview.webp
+  width: 2870
+  height: 853
+  alt: "MLP Cache routes cache hits to local functions in host memory and sends misses to the original MLP."
+  mobile:
+    src: /images/selected-works/mlp-cache-routing.webp
+    width: 1470
+    height: 853
+authors: [Huzheng Yang, Yiqiao Huang, Qingqiao Hu, Dongdi Zhao, Jiaxing Zhang, Di Fu]
+corresponding: true
 paperurl: "https://arxiv.org/abs/2612.02874"
 projecturl: "https://huzeyann.github.io/mlp-cache.html"
 citation: "Huzheng Yang, Yiqiao Huang, Qingqiao Hu, Dongdi Zhao, Jiaxing Zhang, Di Fu. 2026. MLP Cache: A Post-Hoc Memory-Compute Trade-off for Transformer Inference. arXiv:2612.02874."

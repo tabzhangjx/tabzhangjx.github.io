@@ -1,0 +1,161 @@
+<section id="idea">
+  <h2>Can a good explanation look unfamiliar to the model?</h2>
+  <p>Imagine a graph neural network (GNN) trained to spot a house or a five-node cycle inside a larger network. An explainer finds exactly the five nodes that form the house. Yet the GNN may change its prediction when shown those nodes alone. It has always seen the house in context.</p>
+
+  <style>
+    #mix-demo .mix-panels {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;text-align:center}
+    #mix-demo .mix-panels > div {padding:.7rem .35rem}
+    #mix-demo .mix-panel-out {background:var(--soft);border-radius:12px}
+    #mix-demo .mix-panels svg {display:block;margin:.45rem auto 0;width:100%;max-width:228px;height:auto;overflow:visible}
+    #mix-demo .mix-panels strong {font-size:.95rem}
+    #mix-demo .mix-signal {color:var(--accent)}
+    #mix-demo .mix-other {color:var(--muted)}
+    #mix-demo .mix-context {color:#cc7825}
+    #mix-demo .mix-switch {display:flex;justify-content:center;flex-wrap:wrap;margin:.8rem 0}
+    #mix-demo .mix-switch[hidden] {display:none}
+    #mix-demo .mix-caption {margin:.8rem auto 0;max-width:62ch;text-align:center}
+    #mix-demo [data-part] {transition:opacity .26s}
+    #mix-demo [data-state="original"] [data-part="borrowed"],
+    #mix-demo [data-state="alone"] [data-part],
+    #mix-demo [data-state="mixed"] [data-part="own"] {opacity:0}
+    #mix-demo [data-state="alone"] .mix-house {transform:translateX(48px)}
+    #mix-demo .mix-house {transition:transform .26s}
+    #mix-results tbody tr.mix-highlight {background:var(--soft);color:var(--strong);font-weight:700}
+    #mix-results td {font-variant-numeric:tabular-nums}
+    @media(max-width:610px){
+      #mix-demo .mix-panels {grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+      #mix-demo .mix-panel-out {grid-column:1/-1}
+      #mix-demo .mix-panels > div {padding:.45rem .15rem}
+      #mix-demo .mix-panels strong {font-size:.86rem}
+      #mix-demo .mix-panel-out svg {max-width:180px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      #mix-demo [data-part], #mix-demo .mix-house {transition:none}
+    }
+  </style>
+  <div class="demo" id="mix-demo" role="group" aria-label="Graph mixing example">
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <defs>
+        <g id="mix-house" fill="currentColor">
+          <path d="M20 46L52 15L84 46V103H20ZM20 46H84" stroke="currentColor" stroke-width="4" fill="none"/>
+          <circle cx="52" cy="15" r="7"/><circle cx="20" cy="46" r="7"/><circle cx="84" cy="46" r="7"/>
+          <circle cx="84" cy="103" r="7"/><circle cx="20" cy="103" r="7"/>
+        </g>
+        <g id="mix-base-a" fill="currentColor">
+          <path d="M84 103L118 76L130 26L164 58L118 76L154 107L164 58L188 22" stroke="currentColor" stroke-width="3" fill="none"/>
+          <circle cx="118" cy="76" r="6"/><circle cx="130" cy="26" r="6"/><circle cx="164" cy="58" r="6"/>
+          <circle cx="154" cy="107" r="6"/><circle cx="188" cy="22" r="6"/>
+        </g>
+        <g id="mix-base-b" fill="currentColor">
+          <path d="M114 57L143 16L183 41L114 57L138 103L180 92L183 41M143 16L138 103" stroke="currentColor" stroke-width="3" fill="none"/>
+          <circle cx="114" cy="57" r="6"/><circle cx="143" cy="16" r="6"/><circle cx="183" cy="41" r="6"/>
+          <circle cx="138" cy="103" r="6"/><circle cx="180" cy="92" r="6"/>
+        </g>
+      </defs>
+    </svg>
+    <div class="mix-panels">
+      <div>
+        <strong>A · Target graph</strong>
+        <svg viewBox="0 0 200 120" role="img" aria-label="A five-node house attached to its original background.">
+          <use href="#mix-base-a" class="mix-other"/>
+          <use href="#mix-house" class="mix-signal"/>
+        </svg>
+      </div>
+      <div>
+        <strong>B · Donor graph</strong>
+        <svg viewBox="0 0 200 120" role="img" aria-label="A five-node cycle attached to the orange donor background.">
+          <g class="mix-other" fill="currentColor">
+            <path d="M12 49L52 15L92 49L77 103H27ZM92 49L114 57" stroke="currentColor" stroke-width="3" fill="none"/>
+            <circle cx="12" cy="49" r="6"/><circle cx="52" cy="15" r="6"/><circle cx="92" cy="49" r="6"/>
+            <circle cx="77" cy="103" r="6"/><circle cx="27" cy="103" r="6"/>
+          </g>
+          <use href="#mix-base-b" class="mix-context"/>
+        </svg>
+      </div>
+      <div class="mix-panel-out">
+        <strong>What the GNN sees</strong>
+        <svg id="mix-input" viewBox="0 0 200 120" data-state="mixed" aria-hidden="true">
+          <use href="#mix-base-a" class="mix-other" data-part="own"/>
+          <g data-part="borrowed">
+            <path d="M84 46L114 57" stroke="currentColor" stroke-dasharray="5 4" stroke-width="3"/>
+            <use href="#mix-base-b" class="mix-context"/>
+          </g>
+          <use href="#mix-house" class="mix-signal mix-house"/>
+        </svg>
+      </div>
+    </div>
+    <div class="controls mix-switch" role="group" aria-label="Choose the GNN input" hidden>
+      <button type="button" aria-pressed="false" data-mode="original">Original</button>
+      <button type="button" aria-pressed="false" data-mode="alone">House alone</button>
+      <button type="button" aria-pressed="true" data-mode="mixed">Mixup</button>
+    </div>
+    <p class="mix-caption" role="status">A’s house joins B’s orange background through one new edge, drawn with dashes. B’s cycle stays out.</p>
+  </div>
+  <script>
+    (() => {
+      const demo = document.getElementById('mix-demo');
+      const controls = demo.querySelector('.mix-switch');
+      const buttons = controls.querySelectorAll('button');
+      const captions = {
+        original: 'The full graph A gives the GNN its reference prediction. The house has six edges and sits on a larger network.',
+        alone: 'Only the six house edges remain. A change in prediction here could reflect how unusual such a small input is.',
+        mixed: demo.querySelector('.mix-caption').textContent
+      };
+      buttons.forEach(button => button.addEventListener('click', () => {
+        const mode = button.dataset.mode;
+        demo.querySelector('#mix-input').dataset.state = mode;
+        demo.querySelector('.mix-caption').textContent = captions[mode];
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      }));
+      controls.hidden = false;
+    })();
+  </script>
+  <p class="note">Toy example inspired by BA-2motifs. The drawings show which edges the model receives, with no simulated prediction scores.</p>
+  <p>The key distinction is between <strong>the explanation we return</strong> and <strong>the graph we use to test it</strong>. The house is the candidate explanation. Borrowing a background lets us test the same candidate on an input closer to the graphs the model learned from.</p>
+</section>
+
+<section id="method">
+  <h2>How do we choose what to borrow?</h2>
+  <p>The graph information bottleneck asks for a compact subgraph that retains information about the prediction. We keep that compression goal and change how the explainer checks whether the prediction survives.</p>
+  <ol>
+    <li><strong>Score the edges.</strong> Run the same explainer on the target A and a different graph B sampled without looking at its label. Each graph gets an edge mask.</li>
+    <li><strong>Combine complementary parts.</strong> Keep edges that score highly in A. Borrow edges that score poorly in B, so the donor’s own explanation gets little weight.</li>
+    <li><strong>Test the mixture.</strong> Run the frozen GNN on the mixed graph. Train the explainer to reduce cross-entropy against the original prediction while keeping A’s mask compact.</li>
+  </ol>
+  {% include projects/figure.html caption="Figure 3 in the paper. Both paths learn a compact explanation. The input to the prediction model changes on the right." %}
+  <details>
+    <summary>How the edge masks combine</summary>
+    <p>For aligned nodes, Equation 7 gives <strong>λM<sub>a</sub> + (A<sub>b</sub> − λM<sub>b</sub>)</strong>, where M denotes a weighted edge mask and A<sub>b</sub> is B’s adjacency matrix. At λ = 1, this keeps A’s mask and the complement of B’s mask on its existing edges.</p>
+    <p>For disjoint node sets, the method concatenates the node features and places the two weighted graphs in separate diagonal blocks. It samples cross-graph edges and their weights to connect them. The toy example uses binary masks, λ = 1 and one such connection.</p>
+  </details>
+</section>
+
+<section id="results">
+  <h2>Does the explainer recover the right edges?</h2>
+  <p>We compared two explainers with and without mixup. A higher edge ROC AUC means the explainer more often ranks a ground-truth explanation edge above an unrelated edge.</p>
+  <div class="table-wrap" id="mix-results" role="region" aria-label="Edge ROC AUC by dataset and explainer" tabindex="0">
+    <table>
+      <thead>
+        <tr><th scope="col" rowspan="2">Dataset</th><th scope="colgroup" colspan="2">GNNExplainer</th><th scope="colgroup" colspan="2">PGExplainer</th></tr>
+        <tr><th scope="col">Base</th><th scope="col">+ Mixup</th><th scope="col">Base</th><th scope="col">+ Mixup</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">BA-Shapes</th><td>0.884</td><td>0.890</td><td>0.999</td><td>0.999</td></tr>
+        <tr><th scope="row">BA-Community</th><td>0.682</td><td>0.788</td><td>0.829</td><td>0.955</td></tr>
+        <tr><th scope="row">Tree-Circles</th><td>0.683</td><td>0.690</td><td>0.762</td><td>0.774</td></tr>
+        <tr><th scope="row">Tree-Grid</th><td>0.379</td><td>0.501</td><td>0.679</td><td>0.712</td></tr>
+        <tr class="mix-highlight"><th scope="row">BA-2motifs</th><td>0.660</td><td>0.869</td><td>0.679</td><td>0.920</td></tr>
+        <tr><th scope="row">MUTAG</th><td>0.539</td><td>0.612</td><td>0.843</td><td>0.871</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Table 1 in the paper. Mean edge ROC AUC over ten random seeds with a three-layer graph convolutional network. The paper reports variability for each entry.</p>
+  <p>On BA-2motifs, the task behind our example, PGExplainer went from <strong>0.679 to 0.920</strong>. On BA-Shapes it was already at 0.999 and stayed there. The gains varied substantially with the task.</p>
+  <p>We also measured how the GNN represented each input. On BA-2motifs, mean cosine similarity to the original graph rose from 0.579 for the isolated ground-truth motif to 0.901 for the mixed graph (Table 2).</p>
+</section>
+
+<section id="limits">
+  <h2>When might a borrowed background mislead us?</h2>
+  <p>The method assumes that the background adds no information about the target label once the explanation is known. The paper’s distribution argument also assumes the explanatory structure and the background arise independently.</p>
+  <p>A learned mask can leave predictive edges in the donor. And a connection that looks harmless in a synthetic graph could produce an implausible molecule. In those cases, even a preserved prediction may have a different explanation.</p>
+</section>

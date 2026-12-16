@@ -1,0 +1,134 @@
+<section id="idea">
+  <h2>How far does one atom need to reach?</h2>
+  <p>In a molecular drawing, a line usually means a chemical bond. In a 3D graph neural network, a line can simply mean two atoms are close enough to exchange messages. Which of those messages matter for a prediction?</p>
+  <p>RISE gives each atom its own <strong>radius of influence</strong>. Shrinking one atom’s radius removes its longest outgoing connections first.</p>
+
+  <style>
+    #rise-demo .rise-panel { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(1rem,4vw,2.75rem); }
+    #rise-demo svg { display:block; width:100%; max-width:340px; margin:auto; }
+    #rise-demo .rise-edge { stroke:var(--muted); stroke-width:1.4; stroke-dasharray:3 4; opacity:.5; }
+    #rise-demo .rise-edge.is-kept { stroke:var(--accent); stroke-width:2.6; stroke-dasharray:none; opacity:1; marker-end:url(#rise-tip); }
+    #rise-demo .rise-nodes circle { fill:var(--surface); stroke:var(--muted); stroke-width:1.4; }
+    #rise-demo .rise-nodes text { fill:var(--strong); font:600 15px system-ui,sans-serif; text-anchor:middle; }
+    #rise-demo .rise-nodes .is-kept circle { stroke:var(--accent); stroke-width:2.5; }
+    #rise-demo .rise-nodes .rise-origin circle { fill:var(--strong); stroke:var(--strong); }
+    #rise-demo .rise-nodes .rise-origin text { fill:var(--bg); }
+    #rise-demo .rise-controls { font-variant-numeric:tabular-nums; }
+    #rise-demo label { display:flex; flex-wrap:wrap; gap:.25rem; justify-content:space-between; font-weight:600; color:var(--strong); }
+    #rise-demo #rise-value { color:var(--accent); }
+    #rise-demo input { width:100%; height:2rem; margin:.25rem 0; cursor:pointer; accent-color:var(--accent); }
+    #rise-demo input[hidden] { display:none; }
+    #rise-demo input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    #rise-demo .rise-neighbors { padding:0; margin:.4rem 0 .65rem; list-style:none; }
+    #rise-demo .rise-neighbors li { display:grid; grid-template-columns:auto 1fr auto; gap:.7rem; align-items:baseline; border-top:1px solid var(--line); color:var(--muted); font-size:.9rem; margin:0; padding:.35rem 0; }
+    #rise-demo .rise-neighbors .is-kept { color:var(--strong); }
+    #rise-demo .rise-neighbors .is-kept span { color:var(--accent); font-weight:600; }
+    #rise-demo .rise-caption { margin:.65rem 0 0; color:var(--muted); font-size:.88rem; }
+    @media (max-width:640px) {
+      #rise-demo .rise-panel { grid-template-columns:minmax(0,1fr); gap:.4rem; }
+      #rise-demo svg { max-width:255px; }
+    }
+  </style>
+  <div class="demo" id="rise-demo">
+    <div class="rise-panel">
+      <svg viewBox="0 0 300 290" role="img" aria-labelledby="rise-plot-title rise-plot-desc">
+        <title id="rise-plot-title">Outgoing messages from atom A</title>
+        <desc id="rise-plot-desc">At 1.70 Å, A reaches B and C. D and E are out of range.</desc>
+        <circle id="rise-disc" cx="150" cy="145" r="85" fill="var(--soft)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <defs>
+          <marker id="rise-tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <path fill="var(--accent)" d="M0 0 6 3 0 6 1.4 3Z"/>
+          </marker>
+        </defs>
+        <path class="rise-edge is-kept" d="M159 133 171 117"/>
+        <path class="rise-edge is-kept" d="M138 136 106 112"/>
+        <path class="rise-edge" d="M141 157 105 205"/>
+        <path class="rise-edge" d="M162 154 226 202"/>
+        <g class="rise-nodes">
+          <g class="rise-origin" transform="translate(150 145)"><circle r="15"/><text y="5">A</text></g>
+          <g class="is-kept" data-atom="B" transform="translate(183 101)"><circle r="13"/><text y="5">B</text></g>
+          <g class="is-kept" data-atom="C" transform="translate(90 100)"><circle r="13"/><text y="5">C</text></g>
+          <g data-atom="D" transform="translate(93 221)"><circle r="13"/><text y="5">D</text></g>
+          <g data-atom="E" transform="translate(242 214)"><circle r="13"/><text y="5">E</text></g>
+        </g>
+      </svg>
+      <div class="rise-controls">
+        <label for="rise-radius">Radius of A <span id="rise-value">1.70 Å</span></label>
+        <input hidden type="range" id="rise-radius" min="0.8" max="2.5" step="0.05" value="1.7" aria-describedby="rise-explain">
+        <ul class="rise-neighbors">
+          <li class="is-kept" data-distance="1.10"><b>A → B</b> 1.10 Å <span>Kept</span></li>
+          <li class="is-kept" data-distance="1.50"><b>A → C</b> 1.50 Å <span>Kept</span></li>
+          <li data-distance="1.90"><b>A → D</b> 1.90 Å <span>Excluded</span></li>
+          <li data-distance="2.30"><b>A → E</b> 2.30 Å <span>Excluded</span></li>
+        </ul>
+        <strong id="rise-count" role="status">2 of 4 messages kept</strong>
+      </div>
+    </div>
+    <p class="rise-caption" id="rise-explain">Toy example with five atoms in one plane. The arrows show messages from A to atoms strictly inside the circle. Each reverse message depends on the other atom’s radius.</p>
+  </div>
+  <script>
+    (() => {
+      const demo = document.getElementById('rise-demo');
+      const slider = demo.querySelector('#rise-radius');
+      const edges = demo.querySelectorAll('.rise-edge');
+      const atoms = demo.querySelectorAll('[data-atom]');
+      const rows = demo.querySelectorAll('[data-distance]');
+      function updateRadius() {
+        const radius = slider.valueAsNumber;
+        const value = radius.toFixed(2) + ' Å';
+        const reached = [];
+        demo.querySelector('#rise-disc').setAttribute('r', 50 * radius);
+        demo.querySelector('#rise-value').textContent = value;
+        slider.setAttribute('aria-valuetext', radius.toFixed(2) + ' angstroms');
+        rows.forEach((row, i) => {
+          const kept = Number(row.dataset.distance) < radius;
+          [row, edges[i], atoms[i]].forEach(el => el.classList.toggle('is-kept', kept));
+          row.querySelector('span').textContent = kept ? 'Kept' : 'Excluded';
+          if (kept) reached.push(atoms[i].dataset.atom);
+        });
+        demo.querySelector('#rise-plot-desc').textContent =
+          'At ' + value + ', A reaches ' + (reached.join(', ') || 'no other atoms') + '.';
+        demo.querySelector('#rise-count').textContent = reached.length + ' of 4 messages kept';
+      }
+      slider.addEventListener('input', updateRadius);
+      updateRadius();
+      slider.hidden = false;
+    })();
+  </script>
+  <p>At 1.50 Å, C sits exactly on the boundary, so only B gets a message. At 1.55 Å, C joins B. No radius can reach C while skipping B. That constraint makes the explanation easy to read.</p>
+</section>
+
+<section id="method">
+  <h2>How does RISE choose the radii?</h2>
+  <p>We first tested whether distance matters to the model. On QM9, SchNet’s mean absolute error for molecular polarizability rose from 0.118 to 0.248 when we removed the longest fifth of edges. Removing the shortest fifth instead raised it to <strong>0.739</strong> (Table 1).</p>
+  <p>For each molecule, RISE starts with the model’s distance cutoff and learns a scale factor for each atom. A shared budget caps the sum of these factors. The optimizer allocates more reach where it helps the trained model predict the target property.</p>
+  {% include projects/figure.html caption="Figure 1 from the paper. On ethane, small radii retain the C–H and C–C bonds while excluding more distant neighbors. RISE selects these connections without a list of chemical bonds." %}
+  <details>
+    <summary>How can a sharp boundary work with gradients?</summary>
+    <p>For an outgoing message from <em>i</em> to <em>j</em>, the final rule is <strong>d<sub>ij</sub> &lt; r<sub>i</sub></strong>. During optimization, a steep sigmoid σ(k(r<sub>i</sub> − d<sub>ij</sub>)) smooths the boundary. A softmax divides the budget among atoms, and a sigmoid gate lets each atom spend less than its share (Equations 7–8).</p>
+  </details>
+</section>
+
+<section id="results">
+  <h2>How well does the smaller graph predict dipole moment?</h2>
+  <p>We ran SchNet on each explainer’s subgraphs and measured mean absolute error (MAE) against the QM9 targets. Lower error is better. The radius budget and the fraction of edges kept are different quantities, so we report both.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>Table 2 · QM9 dipole moment (μ) · SchNet · ρ = 0.3</caption>
+      <thead><tr><th scope="col">Explainer</th><th scope="col">Edges kept</th><th scope="col">MAE ↓</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">GNNExplainer</th><td>50.0%</td><td>2.972</td></tr>
+        <tr><th scope="row">PGExplainer</th><td>45.6%</td><td>1.884</td></tr>
+        <tr><th scope="row">LRI-Bernoulli</th><td>44.1%</td><td>6.087</td></tr>
+        <tr><th scope="row"><strong>RISE</strong></th><td>44.1%</td><td><strong>0.596</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="takeaway">RISE and LRI-Bernoulli kept the same fraction of edges on average. The difference in error shows how much the choice of edges matters.</p>
+</section>
+
+<section id="limits">
+  <h2>When might distance be misleading?</h2>
+  <p>A radius cannot isolate a distant interaction while excluding closer neighbors of the same sender. That restriction could matter for proteins, where long-range interactions can play a larger role. The paper studied relatively small molecules.</p>
+  <p>The best method also depends on the property. For the highest occupied molecular orbital energy at ρ = 0.5, GNNExplainer obtained a lower MAE than RISE (0.154 versus 0.172) while keeping more edges (80.0% versus 76.8%). A low prediction error alone cannot establish a chemical mechanism.</p>
+</section>

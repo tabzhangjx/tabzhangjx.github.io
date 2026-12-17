@@ -4,9 +4,9 @@ title: "About me"
 excerpt: "About me"
 author_profile: true
 news_roles:
-  first: {mark: "*", label: "First or co-first author"}
-  corresponding: {mark: "†", label: "Corresponding or co-corresponding author"}
-  coauthor: {mark: "•", label: "Co-author"}
+  first: "First or co-first author"
+  corresponding: "Corresponding or co-corresponding author"
+  coauthor: "Co-author"
 redirect_from: 
   - /about/
   - /about.html

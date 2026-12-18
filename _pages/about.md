@@ -5,7 +5,7 @@ excerpt: "About me"
 author_profile: true
 news_roles:
   first: "First or co-first author"
-  corresponding: "Corresponding or co-corresponding author"
+  corresponding: "Corresponding author"
   coauthor: "Co-author"
 redirect_from: 
   - /about/
@@ -47,7 +47,7 @@ I actively welcome research collaborations in trustworthy graph learning, GNN/LL
   <div class="collection-grid">
     {% for work in selected_works %}
       {% assign banner = work.banner %}
-      <a class="collection-card collection-card--project{% if banner.wide %} collection-card--wide{% endif %}" href="{{ work.projecturl | relative_url | escape }}" aria-labelledby="work-{{ forloop.index }}">
+      <a class="collection-card collection-card--project{% if banner.wide %} collection-card--wide{% endif %}" href="{{ work.projecturl | default: work.paperurl | relative_url | escape }}" aria-labelledby="work-{{ forloop.index }}">
         {% assign teaser = work.header.teaser | default: work.teaser %}
         {% if banner.src or teaser %}
           <picture class="selected-works__banner">
@@ -78,7 +78,7 @@ I actively welcome research collaborations in trustworthy graph learning, GNN/LL
           <div class="collection-card__detail">{% include paper-authors.html paper=work selected=true %}</div>
           <div class="collection-card__excerpt">{{ work.summary | default: work.excerpt | strip_html | escape }}</div>
           <div class="collection-card__actions">
-            <span class="collection-card__link">View project <span aria-hidden="true">↗</span></span>
+            <span class="collection-card__link">{% if work.projecturl %}View project{% elsif work.paperurl contains 'openreview.net/' %}View on OpenReview{% else %}View paper{% endif %} <span aria-hidden="true">↗</span></span>
             <span class="collection-card__secondary">
               {% if work.corresponding %}† Corresponding author
               {% elsif work.co_first %}* Co-first author

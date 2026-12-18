@@ -6,6 +6,8 @@ permalink: /publication/2026-12-01-paper-MLP-Cache
 excerpt: "MLP Cache reuses computation for recurring Transformer inputs by caching compact local predictors of frozen MLP layers, without retraining the model."
 date: 2026-12-01
 venue: "arXiv preprint"
+short_venue: "arXiv 2026"
+news_role: corresponding
 selected_work: true
 # Figure 1 and its narrow layout from https://huzeyann.github.io/mlp-cache.html
 banner:

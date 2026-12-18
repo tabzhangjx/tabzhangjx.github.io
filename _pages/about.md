@@ -6,7 +6,6 @@ author_profile: true
 news_roles:
   first: "First or co-first author"
   corresponding: "Corresponding author"
-  coauthor: "Co-author"
 redirect_from: 
   - /about/
   - /about.html
